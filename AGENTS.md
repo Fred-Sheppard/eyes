@@ -57,7 +57,9 @@ Use relative URLs only, so the app also works when served under a tailscale path
 
 The phone shows only what the person needs while setting up or resetting the camera: preview toggle (to position the
 phone), pause, camera/lens choice, light, plus project buttons. Anything the code can decide belongs in the backend as
-a setting, not as a phone control. Add project buttons from Python with `@cam.action`; no frontend change is needed.
+a setting, not as a phone control. Add project buttons from Python with `@cam.action`; no frontend change is needed. Buttons are icon + short caption:
+give each action a one or two word `label` and an `icon` from `web/app/icons.js`. To add an icon, copy its SVG paths
+from Lucide (lucide.dev) into that file.
 Buttons are large tiles because the phone is often mounted at an awkward angle.
 
 ## Python API (`from camkit import Camera, Frame`)
@@ -72,7 +74,7 @@ async def handle(frame: Frame):    # must be async: run heavy CV with `await asy
     frame.data, frame.meta         # encoded bytes; meta has w, h, src, crop, rotate, seq, ts
     u, v = frame.to_norm(x, y)     # pixel in this frame -> [0,1] full-frame coords for overlays
 
-@cam.action("calibrate", label="Calibrate")   # big button on the phone
+@cam.action("calibrate", label="Calibrate", icon="target")   # big button on the phone; icon names in web/app/icons.js
 async def calibrate(): ...
 
 @cam.on_connect

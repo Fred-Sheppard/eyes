@@ -3,6 +3,7 @@
 // Only controls the person must touch while setting up the camera belong here; everything else is backend settings.
 import { createCapture } from './capture.js';
 import { createOverlay } from './overlay.js';
+import { icon } from './icons.js';
 
 const PREFS_KEY = 'camkit.prefs';
 const TRACK_MEMORY = Symbol.for('camkit.trackMemory');
@@ -16,11 +17,13 @@ export async function mount(ctx, carry) {
   ctx.root.innerHTML = `
     <canvas class="overlay"></canvas>
     <header class="bar"><span class="dot"></span><span class="status-text"></span><span class="ver"></span></header>
+    <div class="notices">
     <div class="say" hidden></div>
-    <div class="stale" hidden><span>Page shell changed</span><button data-do="reload">Reload page</button></div>
+    <div class="stale" hidden><span>Page shell changed</span><button data-do="reload">${icon('reset')}Reload</button></div>
+    </div>
     <main class="controls"></main>
-    <div class="tap" hidden><div><b>Tap to start camera</b><small></small></div></div>
-    <div class="sheet" hidden></div>
+    <div class="tap" hidden><div class="tap-icon">${icon('camera')}</div><b>Tap to start camera</b><small></small></div>
+    <div class="sheet" hidden><div class="sheet-panel"></div></div>
     <div class="toast" hidden></div>`;
   const $ = sel => ctx.root.querySelector(sel);
   const controls = $('.controls'), sheet = $('.sheet'), tap = $('.tap'), sayEl = $('.say');
@@ -67,8 +70,9 @@ export async function mount(ctx, carry) {
   ctx.listen($('.stale'), 'click', e => e.target.closest('[data-do=reload]') && ctx.reload());
   ctx.listen(sheet, 'click', e => {
     const btn = e.target.closest('button');
-    if (!btn) return;
-    if ('dev' in btn.dataset) set({ deviceId: btn.dataset.dev || null });
+    // Tapping the dimmed backdrop dismisses, like a native sheet
+    if (!btn && e.target.closest('.sheet-panel')) return;
+    if (btn && 'dev' in btn.dataset) set({ deviceId: btn.dataset.dev || null });
     sheet.hidden = true;
   });
   ctx.listen(window, 'resize', placeVideo);
@@ -132,9 +136,14 @@ export async function mount(ctx, carry) {
   async function openLens() {
     devices = await ctx.camera.devices();
     const current = ctx.camera.track?.getSettings().deviceId;
-    sheet.innerHTML = `<h2>Camera</h2>
-      <button data-dev="" class="${settings?.deviceId ? '' : 'on'}">Automatic (${esc(settings?.facingMode || 'environment')})</button>
-      ${devices.map(d => `<button data-dev="${esc(d.deviceId)}" class="${settings?.deviceId && d.deviceId === current ? 'on' : ''}">${esc(lensName(d.label))}</button>`).join('')}
+    const row = (dev, name, hint, on) => `<button class="row${on ? ' on' : ''}" data-dev="${esc(dev)}">
+      <span class="row-text"><span>${esc(name)}</span><small>${esc(hint)}</small></span>${on ? icon('check') : ''}</button>`;
+    const lenses = devices.map(d => ({ ...d, ...lensInfo(d.label) })).sort((a, b) => a.rank - b.rank);
+    sheet.firstElementChild.innerHTML = `
+      <div class="group"><h2>Camera</h2>
+        ${row('', 'Automatic', `browser picks the ${settings?.facingMode === 'user' ? 'front' : 'back'} camera`, !settings?.deviceId)}
+        ${lenses.map(l => row(l.deviceId, l.name, l.hint, !!settings?.deviceId && l.deviceId === current)).join('')}
+      </div>
       <button class="cancel">Cancel</button>`;
     sheet.hidden = false;
   }
@@ -149,14 +158,20 @@ export async function mount(ctx, carry) {
     const caps = t?.getCapabilities?.() || {};
     const torch = !!s.track?.torch;
     const buttons = [
-      { id: 'preview', label: prefs.preview ? 'Done' : 'Position camera', sub: prefs.preview ? 'hide preview' : 'tap to show preview' },
-      { id: 'pause', label: s.paused ? 'Resume' : 'Pause', cls: s.paused ? 'warn' : '' },
-      { id: 'lens', label: lensName(t?.label), sub: 'switch camera' },
-      'torch' in caps && { id: 'torch', label: torch ? 'Light on' : 'Light off', cls: torch ? 'on' : '' },
-      ...actions.map(a => ({ id: `action:${a.id}`, label: a.label, cls: 'action' })),
+      prefs.preview
+        ? { id: 'preview', icon: 'collapse', label: 'Exit preview' }
+        : { id: 'preview', icon: 'expand', label: 'Preview' },
+      s.paused
+        ? { id: 'pause', icon: 'play', label: 'Resume', cls: 'warn' }
+        : { id: 'pause', icon: 'pause', label: 'Pause' },
+      { id: 'lens', icon: 'switch-camera', label: lensInfo(t?.label).name, menu: true },
+      'torch' in caps && { id: 'torch', icon: torch ? 'flashlight' : 'flashlight-off', label: 'Light', cls: torch ? 'on' : '' },
+      ...actions.map(a => ({ id: `action:${a.id}`, icon: a.icon || 'zap', label: a.label, cls: 'action' })),
     ].filter(Boolean);
     // Rebuilding mid-tap would swallow the click, so only touch the DOM when something changed
-    const html = buttons.map(b => `<button data-id="${esc(b.id)}" class="${b.cls || ''}"><span>${esc(b.label)}</span>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`).join('');
+    const html = buttons.map(b => `<button data-id="${esc(b.id)}" class="${b.cls || ''}" aria-label="${esc(b.label)}">
+      <span class="ic">${icon(b.icon)}</span>
+      <span class="cap"><span class="label">${esc(b.label)}</span>${b.menu ? `<span class="chev">${icon('chevrons-up-down')}</span>` : ''}</span></button>`).join('');
     if (html !== lastControls) { controls.innerHTML = html; lastControls = html; }
     const live = t?.readyState === 'live';
     tap.hidden = live;
@@ -166,7 +181,7 @@ export async function mount(ctx, carry) {
     overlay.redraw();
   }
 
-  // Outside preview mode the live video sits inside the "Position camera" tile
+  // Outside preview mode the live video sits inside the "Preview" tile
   function placeVideo() {
     const tile = controls.querySelector('[data-id=preview]');
     if (prefs.preview || !tile) return;
@@ -255,9 +270,21 @@ export function unmount() {
   return handoff;
 }
 
-function lensName(label) {
-  if (!label) return 'Camera';
-  return label.replace(/\s*camera\s*/i, ' ').trim().replace(/^Back (?=.)/, '') || 'Camera';
+// iOS reports lenses by label; map them to short names, ordered as in the Camera app
+const LENSES = [
+  [/ultra wide/i, 'Ultra wide', '0.5×'],
+  [/dual wide|triple|dual/i, 'Dual wide', 'switches lens automatically'],
+  [/telephoto/i, 'Telephoto', 'zoomed'],
+  [/^back camera$/i, 'Wide', '1×'],
+  [/front/i, 'Front', 'selfie camera'],
+];
+
+function lensInfo(label) {
+  if (!label) return { name: 'Camera', hint: '', rank: 99 };
+  const i = LENSES.findIndex(([re]) => re.test(label));
+  if (i < 0) return { name: label.replace(/\s*camera\s*/i, ' ').trim() || 'Camera', hint: '', rank: 50 };
+  const [, name, hint] = LENSES[i];
+  return { name, hint, rank: [3, 1, 4, 2, 9][i] };
 }
 
 function esc(s) {

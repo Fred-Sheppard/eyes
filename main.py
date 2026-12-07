@@ -30,7 +30,7 @@ async def track(frame: Frame) -> None:
     await cam.overlay([{"type": "circle", "x": u, "y": v, "r": 0.04, "color": "#ffd60a", "label": f"{value:.0f}"}], ttl=1)
 
 
-@cam.action("snapshot", label="Snapshot")
+@cam.action("snapshot", label="Snapshot", icon="camera")
 async def snapshot() -> None:
     frame = await cam.capture(quality=0.95, maxSize=None, crop=None)
     path = frame.save(Path("captures") / time.strftime("%Y%m%d-%H%M%S"))

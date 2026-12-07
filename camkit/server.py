@@ -279,11 +279,14 @@ class Camera:
         self._frame_handler = fn
         return fn
 
-    def action(self, id: str, label: str | None = None):
-        """Register a button on the phone that calls the decorated async function when pressed."""
+    def action(self, id: str, label: str | None = None, icon: str | None = None):
+        """Register a button on the phone that calls the decorated async function when pressed.
+
+        icon names one of the icons in web/app/icons.js (camera, target, crosshair, reset, check, save, trash, flag, zap).
+        """
 
         def deco(fn: Handler) -> Handler:
-            self._actions[id] = {"label": label or id.replace("_", " ").title(), "fn": fn}
+            self._actions[id] = {"label": label or id.replace("_", " ").title(), "icon": icon, "fn": fn}
             return fn
 
         return deco
@@ -302,7 +305,7 @@ class Camera:
             "shell": self.shell_version,
             "autoReloadShell": self.auto_reload_shell,
             "settings": self.settings,
-            "actions": [{"id": k, "label": v["label"]} for k, v in self._actions.items()],
+            "actions": [{"id": k, "label": v["label"], "icon": v["icon"]} for k, v in self._actions.items()],
         }
 
     async def _broadcast(self, msg: dict) -> None:
@@ -433,7 +436,7 @@ class Camera:
             "latest": f and {"w": f.width, "h": f.height, "bytes": len(f.data), "seq": f.seq, "age_s": round(f.age, 2)},
             "settings": self.settings,
             "overrides": self.overrides,
-            "actions": [{"id": k, "label": v["label"]} for k, v in self._actions.items()],
+            "actions": [{"id": k, "label": v["label"], "icon": v["icon"]} for k, v in self._actions.items()],
             "clients": [
                 {"remote": c["remote"], "connected_s": round(time.time() - c["connected"]), "status": c["status"]}
                 for c in self.clients.values()
