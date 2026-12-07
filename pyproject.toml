@@ -1,5 +1,5 @@
 [project]
-name = "taispeaint"
+name = "eyes"
 version = "0.1.0"
 description = "Template: phone camera -> WebSocket -> Python vision backend, with hot-swappable phone UI"
 requires-python = ">=3.11"
