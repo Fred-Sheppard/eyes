@@ -143,9 +143,10 @@ curl -s -XPOST localhost:8766/api/reload              # hard reload; last resort
 The phone's JS errors and `ctx.log/warn/error` output go to the server log with a `[phone]` prefix
 (`.camkit/server.log`). The user can watch what the backend sees at `http://localhost:PORT/view`.
 
-**Testing without the phone:** `http://localhost:PORT/` works in a laptop browser, because localhost counts as a secure
+**Testing without the phone:** on this machine, `/` redirects to `/view`. `http://localhost:PORT/?camera` opens the
+phone page in a laptop browser, using the laptop camera; it works because localhost counts as a secure
 context. For automated tests, Playwright with installed Chrome
-(`channel="chrome"`, args `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream`) provides a synthetic
+(`channel="chrome"`, opening `/?camera`, args `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream`) provides a synthetic
 camera. `window.camShell.bootedAt` only changes on a real page reload, and `window.camShell.appVersion` shows the
 mounted app version. Use them to assert that a change was hot-swapped rather than reloaded.
 

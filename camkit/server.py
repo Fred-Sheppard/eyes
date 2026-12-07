@@ -468,7 +468,10 @@ class Camera:
         r.add_post("/api/action/{id}", self._api_action)
         return app
 
-    async def _index(self, _: web.Request) -> web.Response:
+    async def _index(self, request: web.Request) -> web.Response:
+        # tailscale serve always adds X-Forwarded-For, so its absence means a browser on this machine
+        if "X-Forwarded-For" not in request.headers and "camera" not in request.query:
+            raise web.HTTPFound("view")
         html = (WEB / "index.html").read_text().replace("%SHELL_VERSION%", self.shell_version)
         return _nostore(web.Response(text=html, content_type="text/html"))
 
@@ -556,7 +559,7 @@ class Camera:
 
     async def _on_startup(self, _: web.Application) -> None:
         self._tasks = [asyncio.create_task(self._process_loop()), asyncio.create_task(self._watch_web())]
-        log.info("serving http://localhost:%d (laptop camera works here; /view shows what the backend sees)", self._port)
+        log.info("viewer: http://localhost:%d/view (laptop camera: http://localhost:%d/?camera)", self._port, self._port)
         if self.overrides:
             log.info("runtime overrides active (POST /api/config/reset to drop): %s", json.dumps(self.overrides))
         if url := await asyncio.to_thread(tailscale_url, self._port):

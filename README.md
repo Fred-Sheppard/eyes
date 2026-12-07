@@ -12,7 +12,7 @@ uv sync
 tailscale serve --bg 8765    # once per port
 ```
 
-Open the `https://<machine>.ts.net/` URL on the phone and allow the camera. `http://localhost:8765/view` on the laptop
+Open the `https://<machine>.ts.net/` URL on the phone and allow the camera. On the laptop, `http://localhost:8765/` redirects to `/view`, which
 shows what the backend receives and lets you edit settings.
 
 ## Tips

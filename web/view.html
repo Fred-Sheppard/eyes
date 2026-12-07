@@ -18,6 +18,7 @@
   textarea { width: 100%; height: 140px; background: #000; color: var(--fg); border: 1px solid #333; border-radius: 8px; font: 12px ui-monospace, monospace; padding: 8px; }
   button { background: #333; color: var(--fg); border: 0; border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; margin: 4px 4px 0 0; }
   button.primary { background: var(--accent); }
+  a.button { display: inline-block; background: #333; color: var(--fg); border-radius: 8px; padding: 8px 12px; margin: 4px 4px 0 0; text-decoration: none; }
   pre { margin: 0; overflow: auto; font: 12px ui-monospace, monospace; white-space: pre-wrap; }
   .grow { flex: 1; min-height: 0; overflow: auto; }
   #err { color: #ff6961; }
@@ -33,6 +34,7 @@
       <button class="primary" id="apply">Apply</button>
       <button id="reset">Reset to code defaults</button>
       <button id="reload">Reload phone page</button>
+      <a class="button" href="./?camera" target="_blank">Use this laptop's camera</a>
       <div id="err"></div>
     </section>
     <section id="actions"><h2>Actions</h2></section>
