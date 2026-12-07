@@ -8,7 +8,7 @@ export function createCapture(ctx) {
   const canvas = document.createElement('canvas');
   const g = canvas.getContext('2d');
   const sent = [];
-  let settings = null, seq = 0, inflight = 0, lastProgress = 0, busy = false, timer = null, lastFrame = null;
+  let unloading = false, settings = null, seq = 0, inflight = 0, lastProgress = 0, busy = false, timer = null, lastFrame = null;
 
   ctx.on('ack', m => {
     if (m.req) return;
@@ -21,9 +21,11 @@ export function createCapture(ctx) {
     catch (e) { ctx.send({ type: 'capture_error', id: m.id, error: String(e?.message || e) }); }
   });
   ctx.cleanup(() => clearTimeout(timer));
+  // A reload aborts the in-flight encode; stop first so that isn't reported as an error
+  ctx.listen(window, 'pagehide', () => { clearTimeout(timer); unloading = true; });
 
   function tick() {
-    if (!ctx.alive() || !running()) return;
+    if (!ctx.alive() || !running() || unloading) return;
     timer = setTimeout(tick, 1000 / settings.fps);
     if (busy || !ctx.connected() || !video.videoWidth) return;
     if (inflight >= MAX_INFLIGHT) {
@@ -32,7 +34,7 @@ export function createCapture(ctx) {
       inflight = 0;
     }
     busy = true;
-    sendFrame(settings).catch(e => ctx.warn(`frame: ${e?.message || e}`)).finally(() => { busy = false; });
+    sendFrame(settings).catch(e => unloading || ctx.warn(`frame: ${e?.message || e}`)).finally(() => { busy = false; });
   }
 
   const running = () => settings && !settings.paused && settings.fps > 0;

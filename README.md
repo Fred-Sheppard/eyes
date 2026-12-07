@@ -33,8 +33,9 @@ Code changes do not reload the page:
 Only changes to `web/shell.js` / `web/index.html` need a reload. The phone shows a banner for those, or the backend can
 trigger one with `POST /api/reload`.
 
-To stop iOS asking again after a reload, set the site to always allow the camera: in Safari tap **aA → Website
-Settings → Camera → Allow**.
+Tested on iOS 18: hot swaps, server restarts, lens switches, lock/unlock and backend reloads all happen without a camera
+prompt. Pressing Safari's own reload button does prompt, unless the site is set to always allow the camera: in Safari
+tap **aA → Website Settings → Camera → Allow**.
 
 ## Tips
 

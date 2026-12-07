@@ -5,6 +5,7 @@ import { createCapture } from './capture.js';
 import { createOverlay } from './overlay.js';
 
 const PREFS_KEY = 'camkit.prefs';
+const TRACK_MEMORY = Symbol.for('camkit.trackMemory');
 
 export async function mount(ctx, carry) {
   const body = document.body;
@@ -113,7 +114,13 @@ export async function mount(ctx, carry) {
     if (key === trackKey) return;
     trackKey = key;
     const caps = t.getCapabilities?.() || {};
-    const constraints = { advanced: Object.entries(want).filter(([k]) => k in caps).map(([k, v]) => ({ [k]: v })) };
+    // Stored on the track so it survives hot swaps; lets keys dropped from settings return to the camera's own value
+    const mem = t[TRACK_MEMORY] ??= { baseline: t.getSettings(), touched: new Set() };
+    const restore = [...mem.touched].filter(k => !(k in want) && k in mem.baseline).map(k => [k, mem.baseline[k]]);
+    // Safari ignores advanced entries, so supported keys also go in at top level (bare values act as ideal)
+    const supported = [...restore, ...Object.entries(want).filter(([k]) => k in caps)];
+    supported.forEach(([k]) => mem.touched.add(k));
+    const constraints = { ...Object.fromEntries(supported), advanced: supported.map(([k, v]) => ({ [k]: v })) };
     for (const k of ['width', 'height', 'frameRate']) if (s[k]) constraints[k] = { ideal: s[k] };
     try { await t.applyConstraints(constraints); }
     catch (e) { ctx.warn(`applyConstraints: ${e.name}: ${e.message}`); }
@@ -199,7 +206,7 @@ export async function mount(ctx, carry) {
     const el = $('.toast');
     el.textContent = text;
     el.hidden = false;
-    ctx.after(1500, () => { el.hidden = true; });
+    ctx.after(3000, () => { el.hidden = true; });
   }
 
   function flash(el) {

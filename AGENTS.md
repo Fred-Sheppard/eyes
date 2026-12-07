@@ -103,9 +103,17 @@ processing stops.
 | `track` | `{}` | Raw MediaStreamTrack constraints: `zoom`, `torch`, `exposureMode`, `exposureCompensation`, `exposureTime`, `iso`, `focusMode`, `focusDistance`, `whiteBalanceMode`, `colorTemperature`… |
 
 Support for `track` constraints varies by device. After applying them, the phone reports each key in `/api/status` →
-`clients[].status.track` as `ok`, `unsupported` or `got <actual value>`. `capabilities` lists the ranges. Changing a
-setting in code while an override for it exists has no effect until the override is reset. The server logs active
-overrides at startup.
+`clients[].status.track` as `ok`, `unsupported` or `got <actual value>`. `capabilities` lists the ranges. Removing a
+`track` key returns it to the camera's value from when it was opened. Changing a setting in code while an override for
+it exists has no effect until the override is reset. The server logs active overrides at startup.
+
+**Verified on an iPhone (iOS 18, Safari):** `zoom` (0.5–10), `torch`, `whiteBalanceMode` (`manual`/`continuous`) and
+`focusDistance` are exposed. **No exposure controls** (`exposureMode`, `exposureCompensation`, `exposureTime`, `iso`)
+are available, so handle brightness in processing or with lighting/torch. Lenses show up as separate devices (Front, Back,
+Back Ultra Wide, Back Dual Wide). The default `environment` camera is the Dual Wide virtual device, which switches
+lenses on its own. Pin a specific lens with `deviceId` if that matters. Hot swaps, lens switches, server restarts,
+lock/unlock and `POST /api/reload` all ran without a camera prompt. Only the user pressing Safari's reload button
+prompts, and only while the site's camera permission is still "Ask".
 
 On iOS the frame orientation follows the phone's orientation. Ask the user to lock rotation, or set `rotate`.
 
