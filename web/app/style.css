@@ -1,0 +1,219 @@
+:root {
+  --bg: #000;
+  --fg: #f5f5f7;
+  --muted: #a1a1a6;
+  --tile: #1c1c1e;
+  --tile-hi: #2c2c2e;
+  --accent: #0a84ff;
+  --ok: #30d158;
+  --warn: #ff9f0a;
+  --bad: #ff453a;
+  --radius: 16px;
+  --gap: 10px;
+  --st: env(safe-area-inset-top);
+  --sr: env(safe-area-inset-right);
+  --sb: env(safe-area-inset-bottom);
+  --sl: env(safe-area-inset-left);
+}
+
+body.app {
+  background: var(--bg);
+  color: var(--fg);
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--st) + 8px) calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px);
+  gap: var(--gap);
+}
+
+/* Video and overlay always share one box: full screen in preview, inside the tile otherwise */
+#video, .overlay {
+  position: fixed;
+  z-index: 0;
+  object-fit: contain;
+  pointer-events: none;
+}
+#video { background: #000; }
+body.preview #video, body.preview .overlay { inset: 0; width: 100%; height: 100%; border-radius: 0; }
+body.app:not(.preview) #video, body.app:not(.preview) .overlay {
+  inset: auto;
+  left: var(--pv-x, 0);
+  top: var(--pv-y, 0);
+  width: var(--pv-w, 0);
+  height: var(--pv-h, 0);
+  border-radius: var(--radius);
+}
+
+.bar, .say, .stale, .controls { position: relative; z-index: 1; }
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, .8);
+  align-self: flex-start;
+  max-width: 100%;
+}
+.bar .ver { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--bad); }
+.dot.ok { background: var(--ok); }
+.dot.warn { background: var(--warn); }
+
+.say {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  font-size: 22px;
+  font-weight: 650;
+  text-align: center;
+  background: var(--accent);
+  color: #fff;
+}
+.say.ok { background: var(--ok); color: #000; }
+.say.warn { background: var(--warn); color: #000; }
+.say.error { background: var(--bad); }
+
+.stale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--warn);
+  color: #000;
+  font-weight: 600;
+}
+.stale button { font: inherit; padding: 10px 14px; border: 0; border-radius: 10px; background: #000; color: #fff; }
+
+[hidden] { display: none !important; }
+
+/* Control mode: the whole screen is big tiles so they are easy to hit with the phone mounted awkwardly */
+.controls {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-auto-rows: minmax(84px, 1fr);
+  gap: var(--gap);
+}
+.controls button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--tile);
+  color: var(--fg);
+  font: 650 22px/1.15 -apple-system, system-ui, sans-serif;
+  text-align: center;
+  transition: transform .08s, filter .08s;
+}
+.controls button small { font-size: 14px; font-weight: 500; color: var(--muted); }
+.controls button.pressed { transform: scale(.96); filter: brightness(1.6); }
+.controls button.action { background: var(--accent); color: #fff; }
+.controls button.action small { color: rgba(255, 255, 255, .8); }
+.controls button.warn { background: var(--warn); color: #000; }
+.controls button.on { background: #ffd60a; color: #000; }
+.controls button.on small { color: rgba(0, 0, 0, .6); }
+
+/* The video shows through this tile */
+body.app:not(.preview) .controls [data-id=preview] {
+  grid-column: 1 / -1;
+  grid-row: span 2;
+  background: transparent;
+  outline: 2px solid var(--tile-hi);
+  outline-offset: -2px;
+  justify-content: flex-end;
+  text-shadow: 0 1px 4px #000;
+}
+body.app:not(.preview) .controls [data-id=preview] small { color: #ddd; }
+
+/* Preview mode: video fills the screen, controls become a bar along the bottom (or right side in landscape) */
+body.preview .controls {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px);
+  background: linear-gradient(transparent, rgba(0, 0, 0, .75) 30%);
+}
+body.preview .controls button { flex: 1 1 28%; min-height: 68px; background: rgba(44, 44, 46, .85); }
+body.preview .controls button small { display: none; }
+body.preview .controls button.action { background: rgba(10, 132, 255, .9); }
+body.preview .controls button.warn { background: var(--warn); }
+body.preview .controls button.on { background: #ffd60a; }
+body.preview .controls [data-id=preview] { background: var(--fg); color: #000; }
+
+@media (orientation: landscape) {
+  body.preview .controls {
+    left: auto;
+    top: 0;
+    width: min(260px, 34vw);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    overflow-y: auto;
+    padding: calc(var(--st) + 10px) calc(var(--sr) + 10px) calc(var(--sb) + 10px) 12px;
+    background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .75) 25%);
+  }
+  body.preview .controls button { flex: 0 0 auto; }
+  body.preview #app { padding-right: calc(min(260px, 34vw) + var(--sr) + 10px); }
+  body.app:not(.preview) .controls [data-id=preview] { grid-column: span 2; }
+}
+
+.tap, .sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgba(0, 0, 0, .85);
+  padding: calc(var(--st) + 16px) calc(var(--sr) + 16px) calc(var(--sb) + 16px) calc(var(--sl) + 16px);
+}
+.tap { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 28px; }
+.tap small { display: block; margin-top: 12px; font-size: 16px; color: var(--muted); }
+
+.sheet { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.sheet h2 { margin: 0 0 4px; font-size: 20px; color: var(--muted); font-weight: 600; }
+.sheet button {
+  flex: none;
+  min-height: 64px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--tile-hi);
+  color: var(--fg);
+  font: 600 20px -apple-system, system-ui, sans-serif;
+}
+.sheet button.on { background: var(--accent); color: #fff; }
+.sheet button.cancel { margin-top: auto; background: transparent; outline: 2px solid var(--tile-hi); outline-offset: -2px; }
+
+.toast {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  top: calc(var(--st) + 60px);
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--fg);
+  color: #000;
+  font-weight: 600;
+}

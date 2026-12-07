@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera Viewer</title>
+<style>
+  :root { --bg: #111; --panel: #1c1c1e; --fg: #eee; --muted: #999; --accent: #0a84ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px -apple-system, system-ui, sans-serif; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; padding: 16px; height: 100vh; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; height: auto; } }
+  .feed { background: #000; border-radius: 12px; display: flex; align-items: center; justify-content: center; min-height: 240px; }
+  .feed img { max-width: 100%; max-height: calc(100vh - 32px); }
+  aside { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  section { background: var(--panel); border-radius: 12px; padding: 12px; }
+  h2 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  textarea { width: 100%; height: 140px; background: #000; color: var(--fg); border: 1px solid #333; border-radius: 8px; font: 12px ui-monospace, monospace; padding: 8px; }
+  button { background: #333; color: var(--fg); border: 0; border-radius: 8px; padding: 8px 12px; font: inherit; cursor: pointer; margin: 4px 4px 0 0; }
+  button.primary { background: var(--accent); }
+  pre { margin: 0; overflow: auto; font: 12px ui-monospace, monospace; white-space: pre-wrap; }
+  .grow { flex: 1; min-height: 0; overflow: auto; }
+  #err { color: #ff6961; }
+</style>
+</head>
+<body>
+<main>
+  <div class="feed"><img src="stream.mjpg" alt="Live frames as received by the backend"></div>
+  <aside>
+    <section>
+      <h2>Settings overrides</h2>
+      <textarea id="cfg" spellcheck="false"></textarea>
+      <button class="primary" id="apply">Apply</button>
+      <button id="reset">Reset to code defaults</button>
+      <button id="reload">Reload phone page</button>
+      <div id="err"></div>
+    </section>
+    <section id="actions"><h2>Actions</h2></section>
+    <section class="grow"><h2>Status</h2><pre id="status"></pre></section>
+  </aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+let actionsKey = '';
+
+async function poll() {
+  try {
+    const s = await (await fetch('api/status')).json();
+    const { settings, ...rest } = s;
+    $('status').textContent = JSON.stringify({ ...rest, settings }, null, 2);
+    if (document.activeElement !== $('cfg')) $('cfg').value = JSON.stringify(s.overrides, null, 2);
+    const key = JSON.stringify(s.actions);
+    if (key !== actionsKey) {
+      actionsKey = key;
+      $('actions').replaceChildren(Object.assign(document.createElement('h2'), { textContent: 'Actions' }),
+        ...s.actions.map(a => Object.assign(document.createElement('button'), { textContent: a.label, onclick: () => post(`api/action/${a.id}`) })));
+    }
+  } catch {}
+}
+
+$('apply').onclick = async () => {
+  $('err').textContent = '';
+  try {
+    const r = await post('api/config', JSON.parse($('cfg').value || '{}'));
+    if (!r.ok) $('err').textContent = (await r.json()).error;
+  } catch (e) { $('err').textContent = e.message; }
+  $('cfg').blur();
+};
+$('reset').onclick = () => post('api/config/reset');
+$('reload').onclick = () => confirm('Hard-reload the phone page? iOS may ask for camera access again.') && post('api/reload');
+setInterval(poll, 1000);
+poll();
+</script>
+</body>
+</html>
