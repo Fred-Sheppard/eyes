@@ -1,4 +1,4 @@
-# taispeaint
+# Eyes
 
 Template for phone-camera vision projects. The phone opens a page served from this machine over Tailscale, streams
 camera frames over a WebSocket, and a Python backend processes them. Agents working on a project should read
