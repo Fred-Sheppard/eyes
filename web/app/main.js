@@ -190,7 +190,11 @@ export async function mount(ctx, carry) {
     $('.dot').className = `dot ${state}`;
   }
 
-  function updateStale() { $('.stale').hidden = !ctx.shellStale(); }
+  function updateStale() {
+    const stale = ctx.shellStale();
+    if (stale && ctx.last('hello')?.autoReloadShell && autoReloadAllowed()) return ctx.reload();
+    $('.stale').hidden = !stale;
+  }
 
   let sayTimer = null;
   function showSay(m) {
@@ -258,6 +262,16 @@ function lensName(label) {
 
 function esc(s) {
   return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+}
+
+// Caps auto reloads so a shell that keeps failing to update can't loop; the banner shows instead
+function autoReloadAllowed() {
+  try {
+    const last = +sessionStorage.getItem('camkit.autoReloadAt') || 0;
+    if (Date.now() - last < 30000) return false;
+    sessionStorage.setItem('camkit.autoReloadAt', Date.now());
+  } catch {}
+  return true;
 }
 
 function readPrefs() {

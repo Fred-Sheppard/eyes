@@ -32,9 +32,14 @@ Reloading makes iOS ask for camera permission again, and the phone is usually mo
 - **`web/app/*` changes**: the server sees the change and the phone re-imports the app module in place. The camera stream
   survives, and the phone shows an "App updated" toast. If the new code fails to import (syntax error), the old version keeps
   running and the error appears in the server log as `[phone] app … failed to load`.
-- **Shell changes** (`web/shell.js`, `web/index.html`): the phone shows a "Page shell changed / Reload" banner. Only
-  change the shell when unavoidable, then `POST /api/reload` (or `await cam.reload()`), and tell the user that iOS may
-  ask for the camera again.
+- **Shell changes** (`web/shell.js`, `web/index.html`): the phone reloads the page automatically, including a phone
+  that reconnects later with an old shell. This is `Camera(auto_reload_shell=True)`, the default. Auto reloads are
+  limited to one every 30s per tab, so a shell that won't update can't loop; the "Page shell changed / Reload" banner
+  shows instead. With `auto_reload_shell=False` the banner always shows, and the reload is left to the user or to
+  `POST /api/reload` (`await cam.reload()`). Reloads are only prompt-free when the browser is set to always allow the
+  camera for the site; Safari supports this, but Firefox on iOS cannot. Turn auto reload off for users on such browsers.
+  The shell has no fallback: if a shell edit breaks the page, the phone stays on "Connecting…" until someone reloads it
+  by hand. So keep shell edits rare and small, and test them on localhost first.
 - **Settings** (fps, crop, exposure…) never need code changes or reloads; see below.
 
 ### Writing hot-swappable app code (`web/app/`)
@@ -59,6 +64,7 @@ Buttons are large tiles because the phone is often mounted at an awkward angle.
 
 ```python
 cam = Camera(settings={"fps": 4, "maxSize": 800, "crop": [0.2, 0.1, 0.6, 0.8]})   # code defaults
+# Camera(..., auto_reload_shell=False) shows a reload banner instead of reloading on shell changes
 
 @cam.on_frame                      # newest frame only; frames arriving while this runs are dropped
 async def handle(frame: Frame):    # must be async: run heavy CV with `await asyncio.to_thread(fn, frame.bgr)`

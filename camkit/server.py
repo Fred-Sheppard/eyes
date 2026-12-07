@@ -145,8 +145,11 @@ class Frame:
 class Camera:
     """Backend side of the phone camera. Register handlers with the decorators, then call run()."""
 
-    def __init__(self, settings: dict | None = None):
+    def __init__(self, settings: dict | None = None, auto_reload_shell: bool = True):
+        """auto_reload_shell: reload the phone page when web/shell.js or web/index.html changes, instead of showing a
+        "Reload page" banner. Only reloads prompt for the camera, unless the browser is set to always allow it."""
         self._check(settings or {})
+        self.auto_reload_shell = auto_reload_shell
         self.defaults = {**DEFAULT_SETTINGS, **(settings or {})}
         self.overrides: dict = self._load_overrides()
         self.clients: dict[web.WebSocketResponse, dict] = {}
@@ -297,6 +300,7 @@ class Camera:
             "type": "hello",
             "version": self.app_version,
             "shell": self.shell_version,
+            "autoReloadShell": self.auto_reload_shell,
             "settings": self.settings,
             "actions": [{"id": k, "label": v["label"]} for k, v in self._actions.items()],
         }
@@ -406,7 +410,10 @@ class Camera:
                 await self._broadcast({"type": "code", "version": v})
             if (v := shell_version()) != self.shell_version:
                 self.shell_version = v
-                log.warning("shell changed; the phone shows a reload prompt (or POST /api/reload)")
+                if self.auto_reload_shell:
+                    log.warning("shell changed; reloading the phone page")
+                else:
+                    log.warning("shell changed; the phone shows a reload banner (or POST /api/reload)")
                 await self._broadcast({"type": "shell", "version": v})
 
     def rx_fps(self, window: float = 3.0) -> float:
